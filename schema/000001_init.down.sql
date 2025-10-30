@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS evaluations;
+
+DROP TABLE IF EXISTS saved_recipes;
+
+DROP TABLE IF EXISTS recipes;
+
+DROP TABLE IF EXISTS users;
