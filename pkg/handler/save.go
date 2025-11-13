@@ -30,6 +30,21 @@ func (h *Handler) saveRecipe(c *gin.Context) {
 }
 
 func (h *Handler) unsaveRecipe(c *gin.Context) {
+	recipeId, err := strconv.Atoi(c.Param("recipe_id"))
+	if err != nil {
+		NewErrorResponse(c, http.StatusBadRequest, "invalid id param")
+		return
+	}
+
+	err = h.services.Save.UnsaveRecipe(recipeId)
+	if err != nil {
+		NewErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	c.JSON(http.StatusOK, statusResponse{
+		Status: "ok",
+	})
 }
 
 func (h *Handler) getMySavedRecipes(c *gin.Context) {
@@ -47,25 +62,4 @@ func (h *Handler) getMySavedRecipes(c *gin.Context) {
 	c.JSON(http.StatusOK, getRecipesResponse{
 		Data: myRecipes,
 	})
-}
-
-func (h *Handler) getMySavedRecipeById(c *gin.Context) {
-	userId, err := getUserId(c)
-	if err != nil {
-		return
-	}
-
-	id, err := strconv.Atoi(c.Param("recipe_id"))
-	if err != nil {
-		NewErrorResponse(c, http.StatusBadRequest, "invalid id param")
-		return
-	}
-
-	myRecipe, err := h.services.Save.GetMySavedRecipeById(userId, id)
-	if err != nil {
-		NewErrorResponse(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-
-	c.JSON(http.StatusOK, myRecipe)
 }

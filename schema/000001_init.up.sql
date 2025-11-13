@@ -13,6 +13,8 @@ CREATE TABLE recipes
     title varchar(255) not null,
     description varchar(255),
     published boolean default false,
+    stars int default 0,
+    rating_count int default 0,
     tags varchar(255)[]
 );
 
@@ -29,5 +31,6 @@ CREATE TABLE evaluations
     user_id integer not null references users(id) on delete cascade,
     recipe_id integer not null references recipes(id) on delete cascade,
     text varchar(255),
-    stars int not null
+    stars int not null,
+    UNIQUE(user_id, recipe_id)
 );

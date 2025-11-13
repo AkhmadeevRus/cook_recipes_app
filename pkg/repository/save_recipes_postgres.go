@@ -46,6 +46,12 @@ func (r *SaveRecipePostgres) SaveRecipe(userId, recipeId int) (int, error) {
 	return id, nil
 }
 
+func (r *SaveRecipePostgres) UnsaveRecipe(recipeId int) error {
+	query := fmt.Sprintf("DELETE FROM %s WHERE recipe_id = $1", savedRecipesTable)
+	_, err := r.db.Exec(query, recipeId)
+	return err
+}
+
 func (r *SaveRecipePostgres) GetMySavedRecipes(userId int) ([]models.Recipe, error) {
 	var rows []struct {
 		Id          int            `db:"id"`
@@ -76,32 +82,4 @@ func (r *SaveRecipePostgres) GetMySavedRecipes(userId int) ([]models.Recipe, err
 	}
 
 	return recipes, nil
-}
-
-func (r *SaveRecipePostgres) GetMySavedRecipeById(userId, id int) (models.Recipe, error) {
-	var row struct {
-		Id          int            `db:"id"`
-		UserId      int            `db:"user_id"`
-		Title       string         `db:"title"`
-		Description string         `db:"description"`
-		Published   bool           `db:"published"`
-		Tags        pq.StringArray `db:"tags"`
-	}
-
-	query := fmt.Sprintf(`SELECT rt.id, rt.user_id, rt.title, rt.description, rt.published, rt.tags
-	 FROM %s rt INNER JOIN %s sr on rt.id = sr.recipe_id WHERE sr.user_id = $1 AND sr.recipe_id = id`, recipesTable, savedRecipesTable)
-	err := r.db.Get(&row, query, userId, id)
-	if err != nil {
-		return models.Recipe{}, err
-	}
-	recipe := models.Recipe{
-		Id:          row.Id,
-		UserId:      row.UserId,
-		Title:       row.Title,
-		Description: row.Description,
-		Published:   row.Published,
-		Tags:        []string(row.Tags),
-	}
-
-	return recipe, nil
 }

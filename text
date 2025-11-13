@@ -25,3 +25,13 @@
         }
     ]
 }
+//добавить ингредиенты
+//tags сделать const
+
+search := public.Group("/search")
+{
+    search.GET(searchRecipes)           // Поиск по названию
+    search.GET(searchByTags)            // Поиск по тегам
+    search.GET(searchByIngredients)     // Поиск по ингредиентам
+    search.GET(getPopularRecipes)       // Популярные рецепты
+}

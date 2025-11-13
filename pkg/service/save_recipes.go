@@ -22,6 +22,6 @@ func (s *SaveRecipeService) GetMySavedRecipes(userId int) ([]models.Recipe, erro
 	return s.repo.GetMySavedRecipes(userId)
 }
 
-func (s *SaveRecipeService) GetMySavedRecipeById(userId, id int) (models.Recipe, error) {
-	return s.repo.GetMySavedRecipeById(userId, id)
+func (s *SaveRecipeService) UnsaveRecipe(recipeId int) error {
+	return s.repo.UnsaveRecipe(recipeId)
 }

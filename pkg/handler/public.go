@@ -19,14 +19,19 @@ func (h *Handler) getPublicRecipes(c *gin.Context) {
 	})
 }
 
-func (h *Handler) getPublicRecipeById(c *gin.Context) {
+func (h *Handler) getRecipeById(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		NewErrorResponse(c, http.StatusBadRequest, "invalid id param")
 		return
 	}
 
-	myRecipe, err := h.services.Public.GetPublicRecipeById(id)
+	userId, err := getUserId(c)
+	if err != nil {
+		return
+	}
+
+	myRecipe, err := h.services.Public.GetRecipeById(id, userId)
 	if err != nil {
 		NewErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

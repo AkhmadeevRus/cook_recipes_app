@@ -12,17 +12,20 @@ type Authorization interface {
 }
 
 type Evaluation interface {
+	CreateEvaluation(Evaluation models.Evaluation, userId, recipeId int) (int, error)
+	GetRecipeEvaluations(recipeId int) ([]models.Evaluation, error)
+	DeleteEvaluation(userId, id int) error
+	UpdateEvaluation(userId, recipeId int, input models.UpdateEvaluation) error
 }
 
 type Public interface {
 	GetPublicRecipes() ([]models.Recipe, error)
-	GetPublicRecipeById(id int) (models.Recipe, error)
+	GetRecipeById(id, userId int) (models.Recipe, error)
 }
 
 type Recipe interface {
-	CreateRecipe(userId int, recipe models.Recipe) (int, error)
-	GetRecipes(userId int) ([]models.Recipe, error)
-	GetRecipeById(userId, id int) (models.Recipe, error)
+	CreateRecipe(recipe models.Recipe, id int) (int, error)
+	GetMyRecipes(userId int) ([]models.Recipe, error)
 	DeleteRecipe(userId, id int) error
 	UpdateRecipe(userId, id int, input models.UpdateRecipe) error
 	PublishRecipe(userId, id int) error
@@ -32,7 +35,7 @@ type Recipe interface {
 type Save interface {
 	SaveRecipe(userId, id int) (int, error)
 	GetMySavedRecipes(userId int) ([]models.Recipe, error)
-	GetMySavedRecipeById(userId, id int) (models.Recipe, error)
+	UnsaveRecipe(recipeId int) error
 }
 
 type Service struct {
@@ -49,5 +52,6 @@ func NewService(repos *repository.Repository) *Service {
 		Recipe:        NewRecipeService(repos.Recipe),
 		Public:        NewPublicService(repos.Public),
 		Save:          NewSaveRecipeService(repos.Save),
+		Evaluation:    NewEvaluationService(repos.Evaluation),
 	}
 }

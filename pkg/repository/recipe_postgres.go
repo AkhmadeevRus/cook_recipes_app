@@ -13,11 +13,23 @@ type RecipePostgres struct {
 	db *sqlx.DB
 }
 
+type SelectRecipeQuery struct {
+	Id          int            `db:"id"`
+	UserId      int            `db:"user_id"`
+	Title       string         `db:"title"`
+	Description string         `db:"description"`
+	Published   bool           `db:"published"`
+	Stars       int            `db:"stars"`
+	RatingCount int            `db:"rating_count"`
+	AvgRating   float64        `db:"rating"`
+	Tags        pq.StringArray `db:"tags"`
+}
+
 func NewRecipePostgres(db *sqlx.DB) *RecipePostgres {
 	return &RecipePostgres{db: db}
 }
 
-func (r *RecipePostgres) CreateRecipe(userId int, recipe models.Recipe) (int, error) {
+func (r *RecipePostgres) CreateRecipe(recipe models.Recipe, userId int) (int, error) {
 	var id int
 	query := fmt.Sprintf("INSERT INTO %s (user_id, title, description, tags) VALUES ($1, $2, $3, $4) RETURNING id", recipesTable)
 	row := r.db.QueryRow(query, userId, recipe.Title, recipe.Description, pq.Array(recipe.Tags))
@@ -27,17 +39,15 @@ func (r *RecipePostgres) CreateRecipe(userId int, recipe models.Recipe) (int, er
 	return id, nil
 }
 
-func (r *RecipePostgres) GetRecipes(userId int) ([]models.Recipe, error) {
-	var rows []struct {
-		Id          int            `db:"id"`
-		UserId      int            `db:"user_id"`
-		Title       string         `db:"title"`
-		Description string         `db:"description"`
-		Published   bool           `db:"published"`
-		Tags        pq.StringArray `db:"tags"`
-	}
+func (r *RecipePostgres) GetMyRecipes(userId int) ([]models.Recipe, error) {
+	var rows []SelectRecipeQuery
 
-	query := fmt.Sprintf("SELECT id, user_id, title, description, published, tags FROM %s WHERE user_id = $1", recipesTable)
+	query := fmt.Sprintf(`SELECT id, user_id, title, description, published, tags, stars, rating_count,
+						CASE
+							WHEN rating_count > 0 THEN ROUND(stars::numeric/rating_count, 2)
+							ELSE 0
+						END as rating
+	 					FROM %s WHERE user_id = $1`, recipesTable)
 	err := r.db.Select(&rows, query, userId)
 	if err != nil {
 		return nil, err
@@ -52,37 +62,15 @@ func (r *RecipePostgres) GetRecipes(userId int) ([]models.Recipe, error) {
 			Description: row.Description,
 			Published:   row.Published,
 			Tags:        []string(row.Tags),
+			Rating: models.Rating{
+				SumStars:        row.Stars,
+				EvaluationCount: row.RatingCount,
+				AverageRating:   row.AvgRating,
+			},
 		}
 	}
 
 	return recipes, nil
-}
-
-func (r *RecipePostgres) GetRecipeById(userId, id int) (models.Recipe, error) {
-	var row struct {
-		Id          int            `db:"id"`
-		UserId      int            `db:"user_id"`
-		Title       string         `db:"title"`
-		Description string         `db:"description"`
-		Published   bool           `db:"published"`
-		Tags        pq.StringArray `db:"tags"`
-	}
-
-	query := fmt.Sprintf("SELECT id, user_id, title, description, published, tags FROM %s WHERE user_id = $1 AND id = $2", recipesTable)
-	err := r.db.Get(&row, query, userId, id)
-	if err != nil {
-		return models.Recipe{}, err
-	}
-	recipe := models.Recipe{
-		Id:          row.Id,
-		UserId:      row.UserId,
-		Title:       row.Title,
-		Description: row.Description,
-		Published:   row.Published,
-		Tags:        []string(row.Tags),
-	}
-
-	return recipe, nil
 }
 
 func (r *RecipePostgres) DeleteRecipe(userId, id int) error {
@@ -131,10 +119,22 @@ func (r *RecipePostgres) PublishRecipe(userId, id int) error {
 }
 
 func (r *RecipePostgres) UnpublishRecipe(userId, id int) error {
-	query := fmt.Sprintf("UPDATE %s SET published=false WHERE id = $1 AND user_id = $2", recipesTable)
-	_, err := r.db.Exec(query, id, userId)
+	tx, err := r.db.Begin()
 	if err != nil {
 		return err
 	}
-	return nil
+	unsaveQuery := fmt.Sprintf("UPDATE %s SET published=false WHERE id = $1 AND user_id = $2", recipesTable)
+	_, err = tx.Exec(unsaveQuery, id, userId)
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	deleteSavedRecipeQuery := fmt.Sprintf("DELETE FROM %s WHERE recipe_id = $1", savedRecipesTable)
+	_, err = tx.Exec(deleteSavedRecipeQuery, id)
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }

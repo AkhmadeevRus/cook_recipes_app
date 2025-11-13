@@ -20,7 +20,7 @@ func (h *Handler) createRecipe(c *gin.Context) {
 		return
 	}
 
-	id, err := h.services.Recipe.CreateRecipe(userId, input)
+	id, err := h.services.Recipe.CreateRecipe(input, userId)
 	if err != nil {
 		NewErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return
@@ -41,7 +41,7 @@ func (h *Handler) getMyRecipes(c *gin.Context) {
 		return
 	}
 
-	myRecipes, err := h.services.Recipe.GetRecipes(userId)
+	myRecipes, err := h.services.Recipe.GetMyRecipes(userId)
 	if err != nil {
 		NewErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return
@@ -50,27 +50,6 @@ func (h *Handler) getMyRecipes(c *gin.Context) {
 	c.JSON(http.StatusOK, getRecipesResponse{
 		Data: myRecipes,
 	})
-}
-
-func (h *Handler) getMyRecipeById(c *gin.Context) {
-	userId, err := getUserId(c)
-	if err != nil {
-		return
-	}
-
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		NewErrorResponse(c, http.StatusBadRequest, "invalid id param")
-		return
-	}
-
-	myRecipe, err := h.services.Recipe.GetRecipeById(userId, id)
-	if err != nil {
-		NewErrorResponse(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-
-	c.JSON(http.StatusOK, myRecipe)
 }
 
 func (h *Handler) updateRecipe(c *gin.Context) {

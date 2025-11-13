@@ -5,7 +5,6 @@ import (
 
 	"github.com/AkhmadeevRus/cook_recipes_app/pkg/models"
 	"github.com/jmoiron/sqlx"
-	"github.com/lib/pq"
 )
 
 type PublicPostgres struct {
@@ -17,16 +16,14 @@ func NewPublicPostgres(db *sqlx.DB) *PublicPostgres {
 }
 
 func (r *PublicPostgres) GetPublicRecipes() ([]models.Recipe, error) {
-	var rows []struct {
-		Id          int            `db:"id"`
-		UserId      int            `db:"user_id"`
-		Title       string         `db:"title"`
-		Description string         `db:"description"`
-		Published   bool           `db:"published"`
-		Tags        pq.StringArray `db:"tags"`
-	}
+	var rows []SelectRecipeQuery
 
-	query := fmt.Sprintf("SELECT id, user_id, title, description, published, tags FROM %s WHERE published = true", recipesTable)
+	query := fmt.Sprintf(`SELECT id, user_id, title, description, published, tags, stars, rating_count,
+						CASE
+							WHEN rating_count > 0 THEN ROUND(stars::numeric/rating_count, 2)
+							ELSE 0
+						END as rating
+						FROM %s WHERE published = true`, recipesTable)
 	err := r.db.Select(&rows, query)
 	if err != nil {
 		return nil, err
@@ -41,24 +38,27 @@ func (r *PublicPostgres) GetPublicRecipes() ([]models.Recipe, error) {
 			Description: row.Description,
 			Published:   row.Published,
 			Tags:        []string(row.Tags),
+			Rating: models.Rating{
+				SumStars:        row.Stars,
+				EvaluationCount: row.RatingCount,
+				AverageRating:   row.AvgRating,
+			},
 		}
 	}
 
 	return recipes, nil
 }
 
-func (r *PublicPostgres) GetPublicRecipeById(id int) (models.Recipe, error) {
-	var row struct {
-		Id          int            `db:"id"`
-		UserId      int            `db:"user_id"`
-		Title       string         `db:"title"`
-		Description string         `db:"description"`
-		Published   bool           `db:"published"`
-		Tags        pq.StringArray `db:"tags"`
-	}
+func (r *PublicPostgres) GetRecipeById(id, userId int) (models.Recipe, error) {
+	var row SelectRecipeQuery
 
-	query := fmt.Sprintf("SELECT id, user_id, title, description, published, tags FROM %s WHERE id = $1", recipesTable)
-	err := r.db.Get(&row, query, id)
+	query := fmt.Sprintf(`SELECT id, user_id, title, description, published, tags, stars, rating_count,
+						CASE
+							WHEN rating_count > 0 THEN ROUND(stars::numeric/rating_count, 2)
+							ELSE 0
+						END as rating
+						FROM %s WHERE id = $1 AND (user_id = $2 or published = true)`, recipesTable)
+	err := r.db.Get(&row, query, id, userId)
 	if err != nil {
 		return models.Recipe{}, err
 	}
@@ -69,6 +69,11 @@ func (r *PublicPostgres) GetPublicRecipeById(id int) (models.Recipe, error) {
 		Description: row.Description,
 		Published:   row.Published,
 		Tags:        []string(row.Tags),
+		Rating: models.Rating{
+			SumStars:        row.Stars,
+			EvaluationCount: row.RatingCount,
+			AverageRating:   row.AvgRating,
+		},
 	}
 
 	return recipe, nil

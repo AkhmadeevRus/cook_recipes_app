@@ -17,6 +17,6 @@ func (s *PublicService) GetPublicRecipes() ([]models.Recipe, error) {
 	return s.repo.GetPublicRecipes()
 }
 
-func (s *PublicService) GetPublicRecipeById(id int) (models.Recipe, error) {
-	return s.repo.GetPublicRecipeById(id)
+func (s *PublicService) GetRecipeById(id, userId int) (models.Recipe, error) {
+	return s.repo.GetRecipeById(id, userId)
 }

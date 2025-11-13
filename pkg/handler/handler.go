@@ -26,7 +26,6 @@ func (h *Handler) InitRoutes() *gin.Engine {
 		{
 			recipe.POST("/", h.createRecipe)
 			recipe.GET("/", h.getMyRecipes)
-			recipe.GET("/:id", h.getMyRecipeById)
 			recipe.PUT("/:id", h.updateRecipe)
 			recipe.DELETE("/:id", h.deleteRecipe)
 			recipe.PATCH("/:id/publish", h.publishRecipe)
@@ -35,14 +34,13 @@ func (h *Handler) InitRoutes() *gin.Engine {
 		save := api.Group("/save")
 		{
 			save.POST("/:recipe_id", h.saveRecipe)
-			save.GET("/:recipe_id", h.getMySavedRecipeById)
 			save.DELETE("/:recipe_id", h.unsaveRecipe)
 			save.GET("/", h.getMySavedRecipes)
 		}
 		public := api.Group("/public")
 		{
 			public.GET("/", h.getPublicRecipes)
-			public.GET("/:id", h.getPublicRecipeById)
+			public.GET("/:id", h.getRecipeById)
 		}
 		evaluation := api.Group("/evaluation")
 		{

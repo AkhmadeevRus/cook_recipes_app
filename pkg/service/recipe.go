@@ -13,16 +13,12 @@ func NewRecipeService(repo repository.Recipe) *RecipeService {
 	return &RecipeService{repo: repo}
 }
 
-func (s *RecipeService) CreateRecipe(userId int, recipe models.Recipe) (int, error) {
-	return s.repo.CreateRecipe(userId, recipe)
+func (s *RecipeService) CreateRecipe(recipe models.Recipe, userId int) (int, error) {
+	return s.repo.CreateRecipe(recipe, userId)
 }
 
-func (s *RecipeService) GetRecipes(userId int) ([]models.Recipe, error) {
-	return s.repo.GetRecipes(userId)
-}
-
-func (s *RecipeService) GetRecipeById(userId, id int) (models.Recipe, error) {
-	return s.repo.GetRecipeById(userId, id)
+func (s *RecipeService) GetMyRecipes(userId int) ([]models.Recipe, error) {
+	return s.repo.GetMyRecipes(userId)
 }
 
 func (s *RecipeService) DeleteRecipe(userId, id int) error {
